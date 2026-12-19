@@ -18,16 +18,17 @@ function buildDemoInput(): string {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.includes("-h") || args.includes("--help")) {
-    console.log(`tokentrim v0.1.0 — Compress logs, stack traces & HTML boilerplate to fit LLM token budgets
+    console.log(`tokentrim v0.2.0 — Compress logs, JSON, stack traces & HTML boilerplate to fit LLM token budgets
 
 Usage:
-  tokentrim <file> [--max-tokens 400] [--stats] [--json]
+  tokentrim <file> [--max-tokens 400] [--out <file>] [--no-json-minify] [--stats] [--json]
   cat app.log | tokentrim --stdin [--max-tokens 400] [--stats]
   tokentrim --demo [--max-tokens 200] [--json]`);
     return;
   }
 
   const maxRaw = argVal(args, "--max-tokens");
+  const outPath = argVal(args, "--out") ?? argVal(args, "--output");
   const maxTokens = maxRaw && Number.isFinite(Number(maxRaw)) ? Number(maxRaw) : undefined;
   const isJson = args.includes("--json");
   const showStats = args.includes("--stats");
@@ -38,7 +39,8 @@ Usage:
   } else if (args.includes("--stdin")) {
     input = fs.readFileSync(0, "utf8");
   } else {
-    const fileArg = args.find((a, i) => !a.startsWith("-") && args[i - 1] !== "--max-tokens");
+    const flagsWithValues = new Set(["--max-tokens", "--out", "--output"]);
+    const fileArg = args.find((a, i) => !a.startsWith("-") && !flagsWithValues.has(args[i - 1] ?? ""));
     if (!fileArg) {
       console.error("Error: provide <file>, --stdin, or --demo");
       process.exitCode = 2;
@@ -47,8 +49,13 @@ Usage:
     input = fs.readFileSync(path.resolve(fileArg), "utf8");
   }
 
-  const res = trimContext(input, { maxTokens });
-  if (isJson) {
+  const res = trimContext(input, { maxTokens, trimJson: !args.includes("--no-json-minify") });
+  if (outPath) {
+    const dest = path.resolve(outPath);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, res.text + "\n", "utf8");
+    console.log(`Wrote trimmed output (${res.beforeTokens} -> ${res.afterTokens} tok, saved ${res.savedPct}%) to ${outPath}`);
+  } else if (isJson) {
     console.log(JSON.stringify(res, null, 2));
   } else {
     console.log(res.text);

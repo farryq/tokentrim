@@ -3,6 +3,7 @@ export interface TrimOptions {
   collapseDuplicates?: boolean;
   trimStackTraces?: boolean;
   stripHtml?: boolean;
+  trimJson?: boolean;
   maxStackFrames?: number;
 }
 
@@ -27,6 +28,18 @@ export function trimContext(input: string, options: TrimOptions = {}): TrimResul
   let duplicateLinesCollapsed = 0;
   let stackFramesTrimmed = 0;
   let truncatedToBudget = false;
+
+  if (options.trimJson !== false) {
+    const trimmedInput = text.trim();
+    if ((trimmedInput.startsWith("{") && trimmedInput.endsWith("}")) || (trimmedInput.startsWith("[") && trimmedInput.endsWith("]"))) {
+      try {
+        const parsed: unknown = JSON.parse(trimmedInput);
+        text = JSON.stringify(parsed);
+      } catch {
+        // leave non-JSON text untouched
+      }
+    }
+  }
 
   if (options.stripHtml !== false && /<[a-z][\s\S]*?>/i.test(text)) {
     text = text
