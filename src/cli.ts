@@ -1,0 +1,63 @@
+import fs from "node:fs";
+import path from "node:path";
+import { trimContext } from "./trim.js";
+
+function argVal(args: string[], flag: string): string | undefined {
+  const i = args.indexOf(flag);
+  return i >= 0 ? args[i + 1] : undefined;
+}
+
+function buildDemoInput(): string {
+  const dup = "2026-12-20T00:58:01Z WARN Retrying upstream connection pool...\n".repeat(12);
+  const stack =
+    "Error: Connection timed out\n" +
+    Array.from({ length: 14 }, (_, i) => `    at Handler.step${i} (/app/src/server.ts:${10 + i}:5)`).join("\n");
+  return `${dup}\n${stack}\n\nFINAL_STATUS: recovered after retry`;
+}
+
+function main(): void {
+  const args = process.argv.slice(2);
+  if (args.includes("-h") || args.includes("--help")) {
+    console.log(`tokentrim v0.1.0 — Compress logs, stack traces & HTML boilerplate to fit LLM token budgets
+
+Usage:
+  tokentrim <file> [--max-tokens 400] [--stats] [--json]
+  cat app.log | tokentrim --stdin [--max-tokens 400] [--stats]
+  tokentrim --demo [--max-tokens 200] [--json]`);
+    return;
+  }
+
+  const maxRaw = argVal(args, "--max-tokens");
+  const maxTokens = maxRaw && Number.isFinite(Number(maxRaw)) ? Number(maxRaw) : undefined;
+  const isJson = args.includes("--json");
+  const showStats = args.includes("--stats");
+
+  let input: string;
+  if (args.includes("--demo")) {
+    input = buildDemoInput();
+  } else if (args.includes("--stdin")) {
+    input = fs.readFileSync(0, "utf8");
+  } else {
+    const fileArg = args.find((a, i) => !a.startsWith("-") && args[i - 1] !== "--max-tokens");
+    if (!fileArg) {
+      console.error("Error: provide <file>, --stdin, or --demo");
+      process.exitCode = 2;
+      return;
+    }
+    input = fs.readFileSync(path.resolve(fileArg), "utf8");
+  }
+
+  const res = trimContext(input, { maxTokens });
+  if (isJson) {
+    console.log(JSON.stringify(res, null, 2));
+  } else {
+    console.log(res.text);
+    if (showStats || args.includes("--demo")) {
+      console.error(
+        `\ntokentrim: ${res.beforeTokens} -> ${res.afterTokens} tok (saved ${res.savedTokens} tok, ${res.savedPct}%) | dups collapsed=${res.duplicateLinesCollapsed} | stack frames trimmed=${res.stackFramesTrimmed}`
+      );
+    }
+  }
+}
+
+main();

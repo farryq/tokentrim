@@ -1,0 +1,51 @@
+{
+  "name": "@farryq/tokentrim",
+  "version": "0.1.0",
+  "description": "Zero-dependency LLM context & log trimmer — compress duplicate log lines, verbose stack traces, HTML boilerplate & oversized whitespace to fit strict token budgets (--stdin, --max-tokens).",
+  "type": "module",
+  "license": "MIT",
+  "author": "farryq",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/farryq/tokentrim.git"
+  },
+  "homepage": "https://github.com/farryq/tokentrim#readme",
+  "bugs": {
+    "url": "https://github.com/farryq/tokentrim/issues"
+  },
+  "keywords": [
+    "tokens",
+    "context-window",
+    "compression",
+    "logs",
+    "llm",
+    "ai-agents",
+    "finops",
+    "cli"
+  ],
+  "bin": {
+    "tokentrim": "dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "build": "tsup",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "npm run typecheck && npm run test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsup": "^8.3.5",
+    "typescript": "^5.7.2",
+    "vitest": "^3.0.4"
+  }
+}
