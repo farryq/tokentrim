@@ -18,12 +18,12 @@ function buildDemoInput(): string {
 function main(): void {
   const args = process.argv.slice(2);
   if (args.includes("-h") || args.includes("--help")) {
-    console.log(`tokentrim v0.2.0 — Compress logs, JSON, stack traces & HTML boilerplate to fit LLM token budgets
+    console.log(`tokentrim v0.3.0 — Compress logs, JSON, stack traces & HTML boilerplate to fit LLM token budgets
 
 Usage:
-  tokentrim <file> [--max-tokens 400] [--out <file>] [--no-json-minify] [--stats] [--json]
-  cat app.log | tokentrim --stdin [--max-tokens 400] [--stats]
-  tokentrim --demo [--max-tokens 200] [--json]`);
+  tokentrim <file> [--max-tokens 400] [--out <file>] [--no-json-minify] [--check] [--markdown] [--stats] [--json]
+  cat app.log | tokentrim --stdin [--max-tokens 400] [--check] [--markdown] [--stats]
+  tokentrim --demo [--max-tokens 200] [--check] [--markdown] [--json]`);
     return;
   }
 
@@ -31,6 +31,8 @@ Usage:
   const outPath = argVal(args, "--out") ?? argVal(args, "--output");
   const maxTokens = maxRaw && Number.isFinite(Number(maxRaw)) ? Number(maxRaw) : undefined;
   const isJson = args.includes("--json");
+  const isMarkdown = args.includes("--markdown");
+  const isCheck = args.includes("--check");
   const showStats = args.includes("--stats");
 
   let input: string;
@@ -57,6 +59,21 @@ Usage:
     console.log(`Wrote trimmed output (${res.beforeTokens} -> ${res.afterTokens} tok, saved ${res.savedPct}%) to ${outPath}`);
   } else if (isJson) {
     console.log(JSON.stringify(res, null, 2));
+  } else if (isMarkdown) {
+    const status = maxTokens !== undefined && res.afterTokens > maxTokens ? "⚠️ OVER BUDGET" : "✅ OK";
+    console.log(
+      [
+        `### ✂️ tokentrim Summary — ${status}`,
+        "",
+        `| Metric | Value |`,
+        `| :--- | ---: |`,
+        `| **Before** | ${res.beforeTokens} tok |`,
+        `| **After** | **${res.afterTokens} tok** |`,
+        `| **Saved** | **${res.savedTokens} tok (${res.savedPct}%)** |`,
+        `| **Duplicate Lines Collapsed** | ${res.duplicateLinesCollapsed} |`,
+        `| **Stack Frames Trimmed** | ${res.stackFramesTrimmed} |`,
+      ].join("\n")
+    );
   } else {
     console.log(res.text);
     if (showStats || args.includes("--demo")) {
@@ -64,6 +81,10 @@ Usage:
         `\ntokentrim: ${res.beforeTokens} -> ${res.afterTokens} tok (saved ${res.savedTokens} tok, ${res.savedPct}%) | dups collapsed=${res.duplicateLinesCollapsed} | stack frames trimmed=${res.stackFramesTrimmed}`
       );
     }
+  }
+
+  if (isCheck && maxTokens !== undefined && res.afterTokens > maxTokens) {
+    process.exitCode = 1;
   }
 }
 
