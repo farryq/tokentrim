@@ -19,6 +19,16 @@ cat error.log | npx @farryq/tokentrim --stdin --max-tokens 300
 npx @farryq/tokentrim --demo
 ```
 
+## GitHub Actions
+
+```yaml
+- uses: farryq/tokentrim@v0.4.0
+  with:
+    file: app.log
+    max-tokens: "400"
+    markdown-summary: "true"
+```
+
 ## License
 
 MIT © farryq

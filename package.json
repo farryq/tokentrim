@@ -1,6 +1,6 @@
 {
   "name": "@farryq/tokentrim",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Zero-dependency LLM context & log trimmer — compress duplicate log lines, verbose stack traces, HTML boilerplate & oversized whitespace to fit strict token budgets (--stdin, --max-tokens).",
   "type": "module",
   "license": "MIT",
